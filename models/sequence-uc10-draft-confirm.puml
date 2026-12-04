@@ -1,0 +1,47 @@
+@startuml
+' 顺序图 · UC-10 预览并确认写操作草稿（对应需求 FR-SEC-001/002/003、UI-005、NFR-SEC-001）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-10 预览并确认写操作草稿
+
+actor "授权工程师" as U
+participant "前端" as FE
+participant "API" as API
+database "PostgreSQL" as DB
+participant "权限校验" as AUTH
+participant "GitHub API" as GH
+
+U -> FE : 在回答里点「生成 Issue 评论草稿」
+FE -> API : POST /api/drafts {action_type, payload}
+API -> DB : 写 ActionDraft（status=pending）
+API --> FE : 草稿预览（动作、目标、正文、影响范围）
+
+U -> FE : 核对后点击「确认」
+FE -> API : POST /api/drafts/{id}/approve
+API -> AUTH : 校验操作人角色与仓库写权限
+
+alt 权限不足
+  AUTH --> API : 拒绝
+  API -> DB : 写 AuditLog（result=denied）
+  API --> FE : 无权限提示，GitHub 未被调用
+else 权限通过
+  AUTH --> API : 通过
+  API -> GH : POST /issues/{n}/comments（携带人工确认的 payload）
+  alt GitHub 返回 2xx
+    GH --> API : 评论链接
+    API -> DB : 写 AuditLog（result=executed）+ 草稿状态 executed
+    API --> FE : 成功，展示可跳转链接
+  else GitHub 返回 4xx/5xx
+    GH --> API : 错误
+    API -> DB : 写 AuditLog（result=failed），草稿可选重试
+    API --> FE : 失败提示，保留草稿原文
+  end
+end
+
+note over API, GH
+  不变式：没有人工确认，就永远没有写调用；
+  确认人、时间、结果必须落审计表，且不可编辑删除。
+end note
+
+@enduml

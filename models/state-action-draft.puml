@@ -1,0 +1,32 @@
+@startuml
+' 状态图：动作草稿 ActionDraft 的一生（含异常路径）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+title 状态图 · 动作草稿 ActionDraft（写操作必须走草稿）
+
+[*] --> 待确认 : 智能体生成草稿
+待确认 --> 已批准 : 授权人确认 / 权限校验通过
+待确认 --> 已驳回 : 授权人驳回 / 明确原因
+待确认 --> 已过期 : 超过确认时限（默认 24h）未被处理
+
+已批准 --> 执行中 : 调用 GitHub 写接口
+执行中 --> 已执行 : 接口返回 2xx\n写入审计记录
+执行中 --> 执行失败 : 接口 4xx / 5xx / 网络中断\n保留 payload 供重试
+
+执行失败 --> 执行中 : 人工重试（重试次数受限）
+执行失败 --> 已驳回 : 重试后仍失败\n标记为「不可执行」并留痕
+
+已执行 --> [*]
+已驳回 --> [*]
+已过期 --> [*]
+
+note right of 待确认
+  不变式：没有「已批准」就没有任何写调用；
+  所有离开「待确认」的分支都必须写 AuditLog。
+end note
+note bottom of 执行失败
+  异常路径：写操作从不假定成功，
+  失败一律保留草稿原文，避免人工重复录入。
+end note
+
+@enduml

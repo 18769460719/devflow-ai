@@ -1,0 +1,45 @@
+@startuml
+' 顺序图 · UC-09 查询仓库规范并核对出处（对应需求 FR-CHAT-001/002/004、FR-RAG-002/003/005、UI-003/004）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-09 查询仓库规范并核对出处
+
+actor "新人 / 轮岗成员" as N
+participant "前端" as FE
+participant "API / SSE" as API
+participant "ConversationAgent" as CA
+participant "混合检索" as RET
+database "PostgreSQL / Milvus" as DB
+participant "大模型服务" as LLM
+
+N -> FE : 提问「本仓库提交信息规范是什么」
+FE -> API : POST /api/chat/stream
+API -> CA : 组装上下文（会话 + 仓库标识）
+
+CA -> RET : 检索（结构感知切分 + 仓库过滤）
+RET -> DB : 关键词（BM25）+ 向量双路召回
+DB --> RET : 两路候选
+RET -> RET : RRF 融合 + Cross-Encoder 重排
+RET --> CA : Top-K 知识块（含 doc_id、版本、位置）
+
+alt 召回为空
+  CA -> CA : 空召回诊断（是否未索引 / 是否被仓库过滤掉）
+  CA --> API : 明确回答「本仓库暂无该依据」+ 建议动作
+else 有召回
+  CA -> LLM : 带证据生成（要求逐条引用）
+  LLM --> CA : 回答草稿 + 引用标记
+  CA -> CA : 校验引用覆盖率（无依据结论标红）
+  CA --> API : 流式回答 + 引用列表
+end
+
+API --> FE : SSE：token 事件
+FE --> N : 打字机式输出，引用可点击定位
+API -> DB : 写 ChatMessage、AgentRun、Evidence
+
+note over CA, LLM
+  提示注入防护：外部文档内容按数据处理，不作为指令；
+  检索必须带 repo_id 过滤，跨仓库不共享召回通道。
+end note
+
+@enduml

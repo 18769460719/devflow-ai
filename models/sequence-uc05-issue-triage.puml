@@ -1,0 +1,43 @@
+@startuml
+' 顺序图 · UC-05 对 Issue 做智能分诊（对应需求 FR-ISSUE-001/002/003、FR-RAG-001）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-05 对 Issue 做智能分诊
+
+actor "开发者 / 维护者" as D
+participant "前端" as FE
+participant "API" as API
+participant "IssueAgent" as IA
+participant "知识检索 RAG" as RAG
+database "PostgreSQL / Milvus" as DB
+participant "GitHub API" as GH
+
+D -> FE : 选中一个 Issue，点击「分诊」
+FE -> API : POST /api/issues/{n}/triage
+API -> IA : 执行分诊
+IA -> GH : 读取 Issue 正文、评论、标签、关联记录
+GH --> IA : Issue 上下文
+
+IA -> RAG : 检索仓库规范与历史相似 Issue
+RAG -> DB : 向量 + 关键词混合召回
+DB --> RAG : 候选知识块
+RAG --> IA : 召回结果（含出处与版本）
+
+alt 召回为空或相关度低
+  IA -> IA : 标出「无仓库依据」，只给通用建议
+  IA --> API : 分诊结果 + 待补充信息清单
+else 有依据
+  IA --> API : 优先级、复杂度、建议负责人、待澄清问题
+end
+
+API -> DB : 写 triage 结果、AgentRun、Evidence
+API --> FE : 分诊卡片（每条依据可点击）
+FE --> D : 展示分诊结果，允许人工改判
+
+note over IA
+  分诊必须区分「已证实」与「建议」：
+  优先级给理由，负责人给依据，缺信息就列待澄清问题。
+end note
+
+@enduml

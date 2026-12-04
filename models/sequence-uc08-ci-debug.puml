@@ -1,0 +1,44 @@
+@startuml
+' 顺序图 · UC-08 定位 CI 失败步骤（对应需求 FR-CI-001/002/003、FR-RAG-005）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-08 定位 CI 失败步骤
+
+actor "值班工程师" as E
+participant "前端" as FE
+participant "API" as API
+participant "CIDebugAgent" as CI
+database "PostgreSQL / Milvus" as DB
+participant "GitHub Actions" as GHA
+
+E -> FE : 从失败列表点进某次运行
+FE -> API : POST /api/ci/{run_id}/debug
+API -> CI : 执行排障
+
+CI -> GHA : GET /actions/runs/{id}/jobs
+GHA --> CI : 作业列表与失败作业
+
+CI -> GHA : GET /actions/jobs/{job_id}/logs
+GHA --> CI : 原始日志（可能被截断）
+
+alt 日志被截断或下载失败
+  CI -> CI : 标记「日志不完整」，只输出可确认的步骤
+  CI --> API : 失败步骤 + 待人工补查项
+else 日志完整
+  CI -> CI : 定位首个关键错误（不做全文摘要冒充根因）
+  CI -> DB : 检索历史同类故障处置记录
+  DB --> CI : 历史处置与相似日志片段
+  CI --> API : 失败步骤、错误片段、修复步骤、根因置信度
+end
+
+CI -> DB : 写 CIRun.debug_result、AgentRun、ToolCall、Evidence
+API --> FE : 排障卡片
+FE --> E : 失败步骤与日志原文可跳转
+
+note over CI
+  根因未证实就标「疑似」，并写出下一步核查动作；
+  不允许把「可能的原因」写成结论。
+end note
+
+@enduml
