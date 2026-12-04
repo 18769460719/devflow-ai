@@ -1,0 +1,32 @@
+@startuml
+' 顺序图 · UC-01 接入仓库（FR-SYNC-001、NFR-SEC-003）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-01 接入仓库
+
+actor "平台管理员" as A
+participant "前端" as FE
+participant "API" as API
+database "PostgreSQL" as DB
+participant "GitHub API" as GH
+
+A -> FE : 填写 owner/repo 与访问凭据
+FE -> API : POST /api/repos
+API -> GH : GET /repos/{owner}/{repo}（校验可见性）
+alt 凭据无效或仓库不可见
+  GH --> API : 401 / 404
+  API --> FE : 凭证无效，不落库、不写脏数据
+else 校验通过
+  GH --> API : 仓库元数据、默认分支
+  API -> DB : 仓库信息 + 凭据引用（credentials_ref）
+  API --> FE : 201 仓库 ID 与接入状态
+end
+FE --> A : 显示接入结果，失败给出可读原因
+
+note over API, DB
+  凭据只存引用，密文归密钥管理托管，审计不记明文；
+  重复注册由 provider+full_name 唯一约束拦截。
+end note
+
+@enduml

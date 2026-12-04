@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 类图 | 系统里**有什么** | 研发数据、会话、智能体与工作流、证据、写操作与审计 |
 | 状态图 | 一个对象**怎么变** | 动作草稿 ActionDraft、工作流运行 WorkflowRun |
-| 顺序图 | 谁和谁**怎么配合** | UC-05 / 06 / 08 / 09 / 10 五条主链路 |
+| 顺序图 | 谁和谁**怎么配合** | 17 个用例全覆盖（UC-01 ～ UC-17，一用例一图） |
 
 **边界约定**：本层只画到"能指导设计"为止——分几个模块、数据放哪、谁调用谁。数据库字段类型、函数签名属于构件设计（第 14 章），此处不展开。
 
@@ -98,26 +98,39 @@
 
 ## 3. 顺序图
 
-五张顺序图，每张都在标题里报出对应用例，且都对上了用例规格说明。
+**17 个用例，一用例一张顺序图，共 17 张。** 每张图标题里都写死了对应用例编号，拿到任意一张都能报出"它对应哪个用例"。
 
 | 图 | 对应用例 | 关键分支 | 源文件 |
 | --- | --- | --- | --- |
+| 顺序图-UC01 | UC-01 接入仓库 | 凭据无效 / 仓库不可见 → 不落库 | `models/sequence-uc01-repo-onboard.puml` |
+| 顺序图-UC02 | UC-02 同步仓库数据 | 限流超时 → 退避重试、记缺口可续跑 | `models/sequence-uc02-repo-sync.puml` |
+| 顺序图-UC03 | UC-03 查看仓库健康总览 | 尚无同步数据 → 空态引导 | `models/sequence-uc03-repo-health.puml` |
+| 顺序图-UC04 | UC-04 按条件查看待处理项 | 条件非法 → 400 指出哪一项；空结果回显条件 | `models/sequence-uc04-repo-filter.puml` |
 | 顺序图-UC05 | UC-05 对 Issue 做智能分诊 | RAG 召回为空 → 标「无仓库依据」 | `models/sequence-uc05-issue-triage.puml` |
 | 顺序图-UC06 | UC-06 生成 PR 合入建议 | CI 查询超时 → 先出不依赖 CI 的结论 | `models/sequence-uc06-pr-review.puml` |
+| 顺序图-UC07 | UC-07 查看 PR 改动范围 | 改动过大被截断 → 摘要 + 跳 GitHub 看全文 | `models/sequence-uc07-pr-diff.puml` |
 | 顺序图-UC08 | UC-08 定位 CI 失败步骤 | 日志被截断 → 只给可确认步骤 | `models/sequence-uc08-ci-debug.puml` |
 | 顺序图-UC09 | UC-09 查询仓库规范并核对出处 | 空召回诊断、引用覆盖率校验 | `models/sequence-uc09-rag-qa.puml` |
 | 顺序图-UC10 | UC-10 预览并确认写操作草稿 | 权限不足、GitHub 2xx/4xx | `models/sequence-uc10-draft-confirm.puml` |
+| 顺序图-UC11 | UC-11 汇总发布风险与分歧 | 两个 Agent 结论冲突 → 标「分歧」并列证据 | `models/sequence-uc11-release-risk.puml` |
+| 顺序图-UC12 | UC-12 管理跨会话经验 | 低置信度停在 pending；撤销即从索引移除 | `models/sequence-uc12-memory-admin.puml` |
+| 顺序图-UC13 | UC-13 接入外部工具 | MCP Server 不可达 → 标 unavailable 不暴露 | `models/sequence-uc13-mcp-tools.puml` |
+| 顺序图-UC14 | UC-14 配置并执行可复用流程 | 计划非法拒执行；单任务失败跳过记缺口；超 120s 给阶段性结论 | `models/sequence-uc14-workflow-run.puml` |
+| 顺序图-UC15 | UC-15 生成并沉淀研发周报 | 数据不全 → 标注缺口不臆测原因 | `models/sequence-uc15-weekly-report.puml` |
+| 顺序图-UC16 | UC-16 执行平台回归评测 | 低于门槛 → 失败项定位 + 阻断发布建议 | `models/sequence-uc16-eval.puml` |
+| 顺序图-UC17 | UC-17 部署和维护平台 | 健康检查失败 → 回滚上一版本镜像 | `models/sequence-uc17-deploy.puml` |
+
+核心链路的图（UC-05、UC-10）直接嵌在下面，其余 15 张见 `docs/images/` 目录。
 
 ![顺序图-UC05](images/顺序图-UC05-Issue分诊.png)
 
 ![顺序图-UC10](images/顺序图-UC10-草稿确认.png)
 
-> 其余三张见 `docs/images/` 目录（UC-06 / UC-08 / UC-09）。
-
 **两个常见错误的规避**
 
 1. *把数据库画成发起消息的一方*：所有图里 PostgreSQL/Milvus 只有实线入、虚线回，从不主动发消息；UC-06 图内还专门写了注释「数据库只被调用，不主动发起」。
 2. *返回消息漏画*：每个调用箭头都有对应的虚线返回（含失败分支的返回）。
+3. *报不出对应用例*：每张图 `title` 就是「顺序图 · UC-xx 用例名」，源文件名也带 UC 编号，二者不会对错。
 
 ## 4. 模型源文件与再生成
 
@@ -139,6 +152,6 @@ curl -X POST -H "Content-Type: text/plain" -H "User-Agent: devflow-ai" \
 | 取舍 | 理由 |
 | --- | --- |
 | 只出 2 张状态图（ActionDraft、WorkflowRun） | 这两类对象状态最多、最影响安全与可用性；Issue/PR 的状态归 GitHub 所有，平台只镜像，不必自建状态机 |
-| 只出 5 张顺序图 | 对应 5 条核心链路；UC-13/14/15/16/17 属配置与运维，用类图 + 状态图即可说明 |
+| 顺序图给足 17 张（一用例一图） | 讲义要求「顺序图与用例一一对应」，宁可每张短一点，也不留"某个用例没有图"的窟窿；配置与运维类用例（UC-13～17）同样画，答辩时才不会被指着用例清单问"这条的图呢" |
 | 类图不画字段类型细节 | 属于构件设计（第 14 章），分析阶段画到「数据放哪」即止 |
 | 未画活动图/部署图 | 本层讲义只要求三张图；部署结构在 SRS 第 2.3 节与设计文档第 16 章描述 |

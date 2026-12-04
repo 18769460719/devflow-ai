@@ -1,0 +1,41 @@
+@startuml
+' 顺序图 · UC-11 汇总发布风险与分歧（FR-WF-003/005、FR-CI-003）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-11 汇总发布风险与分歧
+
+actor "PR 评审人 / 技术负责人" as R
+participant "前端" as FE
+participant "API" as API
+participant "Planner" as P
+participant "PRReviewAgent" as PRA
+participant "CIDebugAgent" as CDA
+participant "SynthesisAgent" as SY
+database "PostgreSQL" as DB
+
+R -> FE : 请求「本次发布风险评估」
+FE -> API : POST /api/release-risk
+API -> P : 编排：并行取证
+P -> PRA : 审计待发布 PR 的风险项
+P -> CDA : 汇总 CI 失败与已知缺口
+PRA -> DB : 写 Evidence
+CDA -> DB : 写 Evidence
+PRA --> P : 风险清单（带链接）
+CDA --> P : CI 结论与缺口
+P -> SY : 合并结论，检查冲突
+alt 两名 Agent 结论冲突
+  SY -> SY : 标为「分歧」，双方证据并列，不给单一结论
+  SY --> API : 报告（含待人工裁决项）
+else 一致
+  SY --> API : 发布风险报告（按严重度排序）
+end
+API -> DB : 存报告与引用
+API --> FE : 风险报告
+FE --> R : 展示，可逐条追问依据
+
+note over SY
+  结论必须可回溯到证据；无证据的判断只以「建议」出现。
+end note
+
+@enduml

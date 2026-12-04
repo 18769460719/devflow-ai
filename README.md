@@ -18,7 +18,7 @@ DevFlow AI 将 Issue、Pull Request、CI、代码仓库与团队知识库连接�
 | --- | --- | --- |
 | [软件需求规格说明书（SRS）](docs/DevFlow-AI-软件需求规格说明书SRS.md) | 89 条需求（45 FR / 22 NFR / 16 UI·SIR·CIR / 6 DR），带编号、优先级与验收标准 | v1.0 定稿 |
 | [用例规格说明](docs/DevFlow-AI-用例规格说明.md) | 17 个用例（UC-01～UC-17）：参与者、主流程、备选/异常流程、关联需求 | v1.0 |
-| [分析模型](docs/DevFlow-AI-分析模型.md) | 用例图、类图、2 张状态图、5 张顺序图的说明与核对表 | v1.0 |
+| [分析模型](docs/DevFlow-AI-分析模型.md) | 用例图、类图、2 张状态图、17 张顺序图的说明与核对表 | v1.0 |
 | [需求追溯矩阵](docs/DevFlow-AI-需求追溯矩阵.md) | 需求 ID ↔ 用例编号 ↔ 模型元素 三层对照，含 26 条用户故事反查 | v1.0 |
 | [项目设计文档](docs/DevFlow-AI-项目设计文档.md) | 架构、Agent、RAG、数据模型、接口与部署方案 | 设计中 |
 | [变更记录](CHANGELOG.md) | 需求基线与交付物的变更历史 | 持续更新 |
@@ -52,8 +52,8 @@ DevFlow AI 将 Issue、Pull Request、CI、代码仓库与团队知识库连接�
 | 用例规格：主流程 + 备选/异常流（不能只有成功路径） | 17 个用例逐个写明前置条件、主成功场景、异常流程、后置条件、关联需求 | `docs/DevFlow-AI-用例规格说明.md` |
 | 类图：类=名词、属性=数据、关联标多重性 | 5 个包 23 个类，关联全部标 `1` / `0..*` / `1..*`；文档里逐条点名用例覆盖 | `models/class-diagram.puml` → `docs/images/类图.png` |
 | 状态图：每状态有进有出、含异常路径 | 2 张：动作草稿（失败/驳回/超时过期）、工作流运行（重规划/超时降级） | `models/state-*.puml` |
-| 顺序图：每张报出对应用例、数据库不主动发起 | 5 张，标题直接写 `UC-05/06/08/09/10`；数据库只被调用 | `models/sequence-*.puml` |
-| 模型源文件入库、可再生成 | 9 个 `.puml` + 再生成命令说明 | `models/`、`models/README.md` |
+| 顺序图：每张报出对应用例、数据库不主动发起 | 17 张，一用例一图，标题直接写 `UC-01`～`UC-17`；数据库只被调用 | `models/sequence-*.puml` |
+| 模型源文件入库、可再生成 | 21 个 `.puml`（17 个用例各一张顺序图）+ 再生成命令说明 | `models/`、`models/README.md` |
 | 追溯矩阵：需求 ID ↔ 用例编号 ↔ 模型元素 | 三列对照，覆盖 45 FR + 22 NFR + 22 条 UI/SIR/CIR/DR，附 26 条用户故事反查 | `docs/DevFlow-AI-需求追溯矩阵.md` |
 | 变更通道：改需求一律 Issue + PR | 三类 Issue 模板 + PR 模板 + 贡献指南 + 变更记录 | `CONTRIBUTING.md`、`.github/`、`CHANGELOG.md` |
 
@@ -66,9 +66,9 @@ docs/DevFlow-AI-用例规格说明.md      # 17 个用例：参与者、主/备�
 docs/DevFlow-AI-分析模型.md          # 三张图的分工、用例覆盖核对表、取舍说明
 docs/DevFlow-AI-需求追溯矩阵.md      # 需求 ID ↔ 用例编号 ↔ 模型元素（三列）
 docs/发布说明-v1.0.md                # v1.0 Release 描述（可直接粘贴到 GitHub Release）
-models/                             # 9 个 PlantUML 源文件 + README（再生成方法）
+models/                             # 21 个 PlantUML 源文件 + README（再生成方法）
 models/README.md
-docs/images/                        # 9 张渲染图（由 models/*.puml 生成）
+docs/images/                        # 21 张渲染图（由 models/*.puml 生成）
 CONTRIBUTING.md                     # 变更通道与评审检查清单
 CHANGELOG.md                        # 变更记录（v1.0 基线）
 .github/ISSUE_TEMPLATE/user_story.md      # 用户故事模板（四件套）

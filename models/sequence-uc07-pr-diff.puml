@@ -1,0 +1,33 @@
+@startuml
+' 顺序图 · UC-07 查看 PR 改动范围（FR-PR-001、UI-004）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-07 查看 PR 改动范围
+
+actor "开发者" as D
+participant "前端" as FE
+participant "API" as API
+participant "GitHub API" as GH
+database "PostgreSQL" as DB
+
+D -> FE : 打开某个 PR
+FE -> API : GET /api/prs/{n}/changes
+API -> DB : 命中缓存？
+alt 命中且未过期
+  DB --> API : 文件清单与统计
+else 未命中
+  API -> GH : GET /pulls/{n}/files（分页）
+  alt 改动过大（>1000 行或 >300 文件）
+    GH --> API : 截断响应
+    API -> DB : 存摘要 + 完整 diff 的定位链接
+    API --> FE : 摘要视图 + 「跳转 GitHub 看全文」
+  else 正常规模
+    GH --> API : 文件与补丁
+    API -> DB : 缓存改动范围
+    API --> FE : 文件树 + 增删行统计
+  end
+end
+FE --> D : 展示改动范围，可点击定位到文件
+
+@enduml

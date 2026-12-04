@@ -1,0 +1,26 @@
+@startuml
+' 顺序图 · UC-04 按条件查看待处理项（FR-REPO-002）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-04 按条件查看待处理项
+
+actor "技术负责人" as L
+participant "前端" as FE
+participant "API" as API
+database "PostgreSQL" as DB
+
+L -> FE : 选择筛选条件（类型、负责人、标签、时间）
+FE -> API : GET /api/repos/{id}/items?filter=...
+API -> DB : 按条件分页查询，默认按最近更新排序
+alt 条件非法（时间倒挂 / 未知字段）
+  API --> FE : 400 + 指出哪个条件不合法
+else 查询为空
+  API --> FE : 空结果 + 当前生效条件回显
+else 正常
+  DB --> API : 结果页 + 总数
+  API --> FE : 列表（每条带证据入口）
+end
+FE --> L : 展示列表，条件可另存为视图
+
+@enduml
