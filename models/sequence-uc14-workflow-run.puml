@@ -1,0 +1,40 @@
+@startuml
+' 顺序图 · UC-14 配置并执行可复用流程（FR-EXT-002、FR-WF-001/002/004/006）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-14 配置并执行可复用流程
+
+actor "平台维护人员" as M
+participant "前端" as FE
+participant "API" as API
+participant "Planner" as P
+participant "任务执行器" as EX
+participant "子 Agent" as AG
+database "PostgreSQL" as DB
+
+M -> FE : 选择流程模板并填参数
+FE -> API : POST /api/workflows/run
+API -> P : 生成执行计划（任务 + 依赖）
+P --> API : plan
+alt 计划不合法（循环依赖 / 缺参数）
+  API --> FE : 拒绝执行 + 指出问题
+else 合法
+  API -> EX : 按依赖顺序调度
+  EX -> DB : 建 WorkflowRun / TaskRun
+  EX -> AG : 派发任务（可并行）
+  AG --> EX : 任务结果或失败
+  alt 单任务失败
+    EX -> DB : 标 failed，跳过下游并记缺口
+    EX --> API : 部分完成 + 缺口
+  else 全部完成
+    EX -> DB : 汇总输出
+    EX --> API : 完成
+  end
+  alt 总耗时超 120s
+    API --> FE : 阶段性结论 + 「仍在运行」
+  end
+end
+API --> FE : 运行看板（每个任务的输入、输出、耗时）
+
+@enduml

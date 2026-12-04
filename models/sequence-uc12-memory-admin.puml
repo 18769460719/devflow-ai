@@ -1,0 +1,42 @@
+@startuml
+' 顺序图 · UC-12 管理跨会话经验（FR-MEM-003/004）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-12 管理跨会话经验
+
+actor "平台管理员" as A
+participant "前端" as FE
+participant "API" as API
+participant "记忆服务" as MEM
+database "PostgreSQL" as DB
+database "Milvus 知识库" as MV
+
+A -> FE : 打开「经验库」
+FE -> API : GET /api/memories?status=pending
+API -> MEM : 读取待确认经验
+MEM -> DB : 查询 memory（pending / confirmed / revoked）
+DB --> MEM : 候选经验与置信度
+MEM --> API : 列表（含来源会话）
+API --> FE : 待确认经验
+A -> FE : 确认 / 撤销 / 编辑
+FE -> API : PATCH /api/memories/{id}
+API -> MEM : 更新状态
+alt 撤销
+  MEM -> DB : 标 revoked
+  MEM -> MV : 从索引移除
+  MEM --> API : 已撤销，不再参与检索
+else 确认
+  MEM -> DB : 标 confirmed
+  MEM -> MV : 写入/刷新索引
+  MEM --> API : 已生效
+end
+API --> FE : 状态更新结果
+FE --> A : 展示变更后的经验库
+
+note over MEM
+  低置信度经验默认停在 pending，未经确认不进检索：
+  宁可不召回，也不让错的「经验」污染回答。
+end note
+
+@enduml

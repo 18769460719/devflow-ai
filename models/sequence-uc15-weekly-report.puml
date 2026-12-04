@@ -1,0 +1,30 @@
+@startuml
+' 顺序图 · UC-15 生成并沉淀研发周报（FR-RPT-001/002）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-15 生成并沉淀研发周报
+
+actor "技术负责人 / 定时任务" as L
+participant "API" as API
+participant "报表服务" as RPT
+database "PostgreSQL" as DB
+participant "SynthesisAgent" as SY
+
+L -> API : 触发生成（本周 / 指定区间）
+API -> RPT : 生成周报
+RPT -> DB : 聚合已合并 PR、关闭 Issue、CI 通过率、评审时延
+DB --> RPT : 结构化统计
+RPT -> SY : 依据统计撰写要点
+alt 关键数据缺失（如 CI 未同步）
+  SY --> RPT : 标注「数据不全」，不臆测原因
+  RPT --> API : 周报草稿 + 缺口说明
+else 数据完整
+  SY --> RPT : 周报草稿（要点均带数据引用）
+  RPT --> API : 周报草稿
+end
+API --> L : 草稿预览
+L -> API : 编辑后发布 / 直接归入档案
+API -> DB : 存档（含生成时间与数据截止时间）
+
+@enduml

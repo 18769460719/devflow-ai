@@ -1,0 +1,30 @@
+@startuml
+' 顺序图 · UC-16 执行平台回归评测（FR-OBS-001/002、NFR-MAINT-004）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-16 执行平台回归评测
+
+actor "平台维护人员" as M
+participant "API" as API
+participant "评测执行器" as EV
+participant "被测 Agent" as AG
+database "PostgreSQL" as DB
+
+M -> API : 选择评测集并启动
+API -> EV : 创建评测批次
+EV -> DB : 建评测记录
+loop 逐条评测用例
+  EV -> AG : 发送输入（问题 / PR / CI 日志）
+  AG --> EV : 回答与引用
+  EV -> EV : 硬规则检查（引用覆盖率、无证据结论、格式）+ LLM 评审
+end
+EV -> DB : 落库指标明细
+EV --> API : 汇总报告
+alt 低于门槛（引用覆盖率 < 95% 等）
+  API --> M : 报告 + 失败项定位 + 阻断发布建议
+else 达标
+  API --> M : 报告 + 与上一批次对比
+end
+
+@enduml

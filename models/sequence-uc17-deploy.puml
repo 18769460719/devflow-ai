@@ -1,0 +1,32 @@
+@startuml
+' 顺序图 · UC-17 部署和维护平台（NFR-PORT-001～004、NFR-MAINT-001～004）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-17 部署和维护平台
+
+actor "平台维护人员" as M
+participant "docker compose" as DC
+participant "API 容器" as API
+participant "迁移脚本 alembic" as MG
+database "PostgreSQL" as DB
+
+M -> DC : up -d（nextjs / fastapi / worker / postgres / milvus / redis）
+DC -> API : 启动
+API -> API : /healthz 自检（DB、向量库、模型连通性）
+alt 自检失败
+  API --> DC : unhealthy
+  DC --> M : 容器退出码非 0
+  M -> DC : 回滚到上一版本镜像
+else 自检通过
+  API -> MG : 执行数据库迁移
+  MG -> DB : 升级到目标版本（失败回滚事务）
+  DB --> MG : 迁移结果
+  API --> DC : healthy
+  DC --> M : 服务可访问，打印访问地址与版本号
+end
+note over M, DB
+  部署不依赖云厂商专有能力：一条 compose 起全栈，便于校内演示与答辩复现。
+end note
+
+@enduml

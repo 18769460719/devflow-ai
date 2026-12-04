@@ -1,0 +1,28 @@
+@startuml
+' 顺序图 · UC-13 接入外部工具（FR-EXT-001、FR-CHAT-002）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-13 接入外部工具
+
+actor "平台管理员" as A
+participant "前端" as FE
+participant "API" as API
+participant "MCP Server" as MCP
+database "PostgreSQL" as DB
+
+A -> FE : 填写 MCP Server 地址与鉴权信息
+FE -> API : POST /api/tools/register
+API -> MCP : tools/list（发现可用能力）
+alt 不可达或鉴权失败
+  MCP --> API : 连接失败 / 401
+  API -> DB : 记录为 unavailable（不对外暴露）
+  API --> FE : 接入失败原因
+else 正常
+  MCP --> API : 工具清单（名称、入参 schema、权限要求）
+  API -> DB : 注册工具与权限标签（写类工具默认需人工确认）
+  API --> FE : 可用工具列表
+end
+FE --> A : 显示接入结果与每个工具的写权限标记
+
+@enduml

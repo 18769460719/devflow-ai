@@ -14,8 +14,8 @@
   - 非功能需求 22 条（`NFR-PERF` 4 / `NFR-REL` 4 / `NFR-SEC` 6 / `NFR-MAINT` 4 / `NFR-PORT` 4）
   - 界面与接口需求 16 条（`UI` / `SIR` / `CIR`）、数据需求 6 条（`DR`）
 - 用例：`docs/DevFlow-AI-用例规格说明.md`，17 个用例（`UC-01` ～ `UC-17`），含主流程与备选/异常流程
-- 分析模型：`docs/DevFlow-AI-分析模型.md` + `models/` 9 个 PlantUML 源文件
-  - 用例图 1 张、类图 1 张（5 个包、23 个类，含 1 个抽象类与 6 个子类）、状态图 2 张（ActionDraft、WorkflowRun）、顺序图 5 张（UC-05/06/08/09/10）
+- 分析模型：`docs/DevFlow-AI-分析模型.md` + `models/` 21 个 PlantUML 源文件
+  - 用例图 1 张、类图 1 张（5 个包、23 个类，含 1 个抽象类与 6 个子类）、状态图 2 张（ActionDraft、WorkflowRun）、顺序图 17 张（UC-01 ～ UC-17，一用例一图）
 - 追溯矩阵：`docs/DevFlow-AI-需求追溯矩阵.md`，三列（需求 ID ↔ 用例编号 ↔ 模型元素），覆盖 45 条 FR + 22 条 NFR + 22 条界面/接口/数据需求
 - 变更通道：`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/`（用户故事 / 需求变更 / 缺陷）、`.github/PULL_REQUEST_TEMPLATE.md`
 - 用户故事：26 条（`US-01` ～ `US-26`，对应 Issue #1 ～ #27），均带 Given/When/Then 验收标准与调研证据

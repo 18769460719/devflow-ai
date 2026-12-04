@@ -1,0 +1,28 @@
+@startuml
+' 顺序图 · UC-03 查看仓库健康总览（FR-REPO-001、UI-001/006）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-03 查看仓库健康总览
+
+actor "技术负责人" as L
+participant "前端" as FE
+participant "API" as API
+database "PostgreSQL" as DB
+
+L -> FE : 打开仓库总览
+FE -> API : GET /api/repos/{id}/health
+API -> DB : 聚合未关闭 Issue、待评审 PR、近 7 天 CI 结论
+DB --> API : 计数与最近更新时间
+alt 尚无同步数据
+  API --> FE : 空态 + 「先执行同步」引导
+else 有数据
+  API --> FE : 健康卡片（阻塞项置顶，标注数据时间）
+end
+FE --> L : 展示总览，点击可下钻到待处理项
+
+note over API
+  总览只做聚合，不下结论；所有数字附带「数据截止时间」。
+end note
+
+@enduml

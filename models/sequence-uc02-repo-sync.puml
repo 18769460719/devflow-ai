@@ -1,0 +1,34 @@
+@startuml
+' 顺序图 · UC-02 同步仓库数据（FR-SYNC-002/003/004、FR-RAG-001/006）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-02 同步仓库数据
+
+actor "平台管理员 / 定时任务" as A
+participant "API" as API
+participant "同步 Worker" as W
+participant "GitHub API" as GH
+database "PostgreSQL" as DB
+database "Milvus 知识库" as MV
+
+A -> API : 触发同步（全量 / 增量）
+API -> W : 投递任务（repo_id、同步范围）
+W -> GH : 分页拉取 Issues / PRs / CI 运行
+alt 限流或超时
+  GH --> W : 403 rate limit / timeout
+  W -> W : 指数退避重试，失败记入缺口清单
+  W --> API : 部分完成 + 缺口清单（可续跑）
+else 正常返回
+  GH --> W : 增量数据
+  W -> DB : 幂等 upsert（repo_id + 业务编号）
+  W -> MV : 结构感知切分后写入知识块
+  W --> API : 同步结果（条数、耗时、下次游标）
+end
+API --> A : 展示同步结果与缺口
+
+note over DB
+  同步只更新机器字段，不覆盖人工结论（分诊、评审、草稿状态）。
+end note
+
+@enduml
