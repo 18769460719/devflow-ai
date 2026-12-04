@@ -1,0 +1,52 @@
+@startuml
+' 顺序图 · UC-06 生成 PR 合入建议（对应需求 FR-PR-001/002/003、FR-WF-003、UI-004）
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign left
+title 顺序图 · UC-06 生成 PR 合入建议
+
+actor "PR 评审人" as R
+participant "前端 Next.js" as FE
+participant "API / SSE" as API
+participant "Planner" as PL
+participant "PRReviewAgent" as PR
+database "PostgreSQL / Milvus" as DB
+participant "GitHub API" as GH
+participant "SynthesisAgent" as SY
+
+R -> FE : 打开 PR，点击「合入检查」
+FE -> API : POST /api/workflows {repo, pr_number}
+API -> PL : 规划任务（改动理解 / 检查状态 / 评审意见）
+
+PL -> DB : 写 WorkflowRun、TaskRun
+PL --> API : 计划（任务 DAG）
+API --> FE : SSE：plan 事件
+FE --> R : 展示计划与进度
+
+API -> PR : 执行任务「当前提交的检查状态」
+PR -> GH : GET /commits/{sha}/check-runs
+alt 查询成功
+  GH --> PR : 必需检查结论（含失败项）
+else CI 查询超时或 5xx
+  GH --> PR : 超时 / 错误
+  PR -> PR : 标记「待确认」，记录缺口，不猜测
+end
+
+API -> PR : 执行任务「改动范围与关联 Issue」
+PR -> GH : GET /pulls/{n}/files、/commits、/reviews
+GH --> PR : 改动、评审意见、关联 Issue
+
+PR -> DB : 写 AgentRun、ToolCall、Evidence
+PR --> SY : 结构化结果 + 证据定位符
+
+SY -> DB : 读取关联 Issue 与历史证据
+SY --> API : 合入建议（结论 + 引用 + 待确认项）
+API --> FE : SSE：task 事件、token 事件、done 事件
+FE --> R : 建议卡片，每条结论可跳转到 GitHub 原文
+
+note over PR, GH
+  数据库只被调用，不主动发起消息（避免把 DB 画成参与者）。
+  每个外部读取都留一条 ToolCall，便于审计「依据从哪来」。
+end note
+
+@enduml

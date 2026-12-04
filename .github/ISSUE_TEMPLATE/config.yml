@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 变更规则说明
+    url: https://github.com/pyz2190/devflow-ai/blob/main/CONTRIBUTING.md
+    about: 改需求先开「需求变更」Issue，再走 PR；提交前请读一遍贡献指南。

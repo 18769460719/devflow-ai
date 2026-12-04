@@ -1,0 +1,198 @@
+@startuml
+' DevFlow AI 类图（分析级：只画到能指导设计，不画字段细节到 SQL 级）
+!pragma layout smetana
+skinparam shadowing false
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam classAttributeIconSize 0
+skinparam defaultFontName "Microsoft YaHei"
+skinparam classFontStyle bold
+hide empty members
+title DevFlow AI 领域类图 v1.0
+
+package "研发数据（来自 GitHub）" {
+  class "仓库 Repo" as Repo {
+    - id : long
+    - fullName : string
+    - provider : string
+    - defaultBranch : string
+    - credentialsRef : string
+    + 注册(owner/repo, 凭据) : Repo
+    + 同步(范围) : 同步结果
+    + 健康摘要() : 摘要
+  }
+  class "Issue" as Issue {
+    - issueNumber : int
+    - title : string
+    - state : string
+    - priority : string
+    - assignee : string
+    - labels : list
+    - triage : json
+    + 分诊() : 分诊结果
+  }
+  class "PullRequest" as PR {
+    - prNumber : int
+    - title : string
+    - state : string
+    - reviewResult : json
+    + 审查() : 审查结果
+  }
+  class "CIRun" as CIRun {
+    - runNumber : long
+    - conclusion : string
+    - branch : string
+    - logExcerpt : string
+    - debugResult : json
+    + 排障() : 排障结果
+  }
+  class "代码改动 Diff" as Diff {
+    - baseSha : string
+    - headSha : string
+    - 变更文件数 : int
+    - 增删行数 : int
+    + 变更范围() : 范围摘要
+  }
+}
+
+package "协作会话" {
+  class "会话 ChatSession" as Session {
+    - id : uuid
+    - title : string
+    - context : json
+    + 追加消息(消息) : void
+    + 预算内上下文() : 上下文
+  }
+  class "消息 ChatMessage" as Msg {
+    - role : string
+    - content : text
+    - createdAt : datetime
+  }
+}
+
+package "智能体与工作流" {
+  abstract class "智能体 Agent" as Agent {
+    - agentType : string
+    - maxSteps : int
+    + 执行(输入) : AgentRun
+    + 调用工具(工具, 参数) : ToolCall
+  }
+  class "PlannerAgent" as Planner
+  class "IssueAgent" as IssueAgent
+  class "PRReviewAgent" as PRReviewAgent
+  class "CIDebugAgent" as CIDebugAgent
+  class "SynthesisAgent" as SynthesisAgent
+  class "ObserverAgent" as ObserverAgent
+
+  class "工作流 WorkflowRun" as WF {
+    - id : uuid
+    - status : string
+    - plan : json
+    - observation : json
+    + 规划() : 计划
+    + 调度() : void
+    + 汇总() : 结论
+  }
+  class "任务 TaskRun" as Task {
+    - taskKey : string
+    - status : string
+    - dependsOn : list
+    + 执行() : 输出
+  }
+  class "智能体运行 AgentRun" as ARun {
+    - agentType : string
+    - status : string
+    - input : json
+    - output : json
+    - tokenUsage : json
+  }
+  class "工具调用 ToolCall" as TCall {
+    - toolName : string
+    - arguments : json
+    - status : string
+    - result : json
+  }
+}
+
+package "证据与知识" {
+  class "证据引用 Evidence" as Ev {
+    - 类型 : string
+    - 定位符 : string
+    - 链接 : string
+    - 是否过期 : boolean
+    + 跳转地址() : string
+  }
+  class "知识块 KnowledgeChunk" as Chunk {
+    - docId : string
+    - chunkIdx : int
+    - content : text
+    - vectorId : string
+    + 检索(查询) : 候选集
+  }
+  class "记忆 Memory" as Memory {
+    - kind : string
+    - content : text
+    - status : string
+    - confidence : float
+    + 提交审批() : void
+    + 撤销() : void
+  }
+}
+
+package "写操作与审计" {
+  class "动作草稿 ActionDraft" as Draft {
+    - actionType : string
+    - payload : json
+    - status : string
+    - requestedBy : uuid
+    + 确认(操作人) : 执行结果
+    + 驳回(操作人, 原因) : void
+    + 执行() : 结果
+  }
+  class "审计记录 AuditLog" as Audit {
+    - actor : string
+    - action : string
+    - result : string
+    - detail : json
+    + 追加(草稿, 结果) : void
+  }
+}
+
+' ---------- 关联与多重性 ----------
+Repo "1" -- "0..*" Issue : 包含 >
+Repo "1" -- "0..*" PR : 包含 >
+Repo "1" -- "0..*" CIRun : 包含 >
+PR "1" -- "1..*" Diff : 具有 >
+PR "1" -- "1" CIRun : 触发 >
+
+Session "1" -- "0..*" Msg : 记录 >
+Session "1" -- "0..*" WF : 发起 >
+Session "1" -- "0..*" ARun : 记录 >
+Repo "1" -- "0..*" Session : 归属 >
+
+WF "1" -- "1..*" Task : 拆解 >
+Task "1" -- "0..1" ARun : 由谁执行 >
+Agent <|-- Planner
+Agent <|-- IssueAgent
+Agent <|-- PRReviewAgent
+Agent <|-- CIDebugAgent
+Agent <|-- SynthesisAgent
+Agent <|-- ObserverAgent
+ARun "1" -- "0..*" TCall : 调用 >
+ARun "1" -- "0..*" Ev : 产出 >
+
+IssueAgent ..> Issue : 分诊 >
+PRReviewAgent ..> PR : 审查 >
+CIDebugAgent ..> CIRun : 排障 >
+SynthesisAgent ..> Ev : 汇总证据 >
+ObserverAgent ..> ARun : 观测 >
+
+Draft "*" -- "1" Repo : 作用于 >
+Draft "1" -- "1..*" Audit : 留痕 >
+Session "1" -- "0..*" Draft : 提出 >
+Ev "0..*" -- "0..1" Chunk : 定位到 >
+Repo "1" -- "0..*" Chunk : 索引 >
+Repo "1" -- "0..*" Memory : 拥有 >
+Memory "0..*" -- "0..1" Chunk : 源自 >
+
+@enduml

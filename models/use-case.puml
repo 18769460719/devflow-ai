@@ -1,0 +1,78 @@
+@startuml
+' DevFlow AI 用例图（分析建模 · 第 12 周）
+' 主参与者用实线；次参与者（被动配合的系统）用虚线。
+' 用例按「主参与者自上而下」排布，减少连线交叉。
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName "Microsoft YaHei"
+skinparam actorStyle awesome
+title DevFlow AI 多智能体研发协作平台 · 用例图 v1.0
+
+actor "新人／轮岗成员" as Newbie
+actor "开发者（含 PR 作者）" as Dev
+actor "PR 评审人" as Reviewer
+actor "技术负责人" as Lead
+actor "值班工程师" as OnCall
+actor "平台管理员" as Admin
+actor "平台维护人员" as Maint
+
+actor "大模型服务" as LLM
+actor "GitHub API" as GH
+actor "GitHub Actions" as GHA
+actor "MCP Server" as MCP
+
+rectangle "DevFlow AI 多智能体研发协作平台" {
+  usecase "UC-09 查询仓库规范并核对出处" as UC09
+  usecase "UC-05 对 Issue 做智能分诊" as UC05
+  usecase "UC-07 查看 PR 改动范围" as UC07
+  usecase "UC-06 生成 PR 合入建议" as UC06
+  usecase "UC-11 汇总发布风险与分歧" as UC11
+  usecase "UC-03 查看仓库健康总览" as UC03
+  usecase "UC-04 按条件查看待处理项" as UC04
+  usecase "UC-15 生成并沉淀研发周报" as UC15
+  usecase "UC-08 定位 CI 失败步骤" as UC08
+  usecase "UC-01 接入仓库" as UC01
+  usecase "UC-02 同步仓库数据" as UC02
+  usecase "UC-10 预览并确认写操作草稿" as UC10
+  usecase "UC-12 管理跨会话经验" as UC12
+  usecase "UC-13 接入外部工具" as UC13
+  usecase "UC-14 配置并执行可复用流程" as UC14
+  usecase "UC-16 执行平台回归评测" as UC16
+  usecase "UC-17 部署和维护平台" as UC17
+}
+
+' ---------- 主参与者 ----------
+Newbie --> UC09
+Dev --> UC05
+Dev --> UC07
+Dev --> UC06
+Dev --> UC09
+Dev --> UC10
+Reviewer --> UC06
+Reviewer --> UC11
+Lead --> UC03
+Lead --> UC04
+Lead --> UC11
+Lead --> UC15
+OnCall --> UC08
+Admin --> UC01
+Admin --> UC02
+Admin --> UC10
+Admin --> UC12
+Admin --> UC13
+Maint --> UC14
+Maint --> UC16
+Maint --> UC17
+
+' ---------- 次参与者 ----------
+UC09 ..> LLM : 生成带引用回答
+UC05 ..> GH : 读取 Issue 上下文
+UC06 ..> GH : 读取改动与评审意见
+UC06 ..> GHA : 读取必需检查结果
+UC08 ..> GHA : 读取失败日志
+UC01 ..> GH : 校验仓库与凭据
+UC02 ..> GH : 拉取 Issue/PR/CI
+UC13 ..> MCP : 发现并调用工具
+
+@enduml
